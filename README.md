@@ -12,18 +12,18 @@ CLIP works well for generic queries ("a dog on a beach") but struggles with subj
 q' = q + α·embed("positive attributes") - β·embed("negative attributes")
 ```
 
-
 ## Datasets
 
-| Dataset | Images | Description |
-|---------|--------|-------------|
-| **Flickr8k** [7] | 300 subset | Diverse scene images with captions |
-| **CelebA** [8] | 500 subset | Face images with 40 binary attributes |
+| Dataset               | Images     | Description                               |
+| --------------------- | ---------- | ----------------------------------------- |
+| **Flickr8k** [7]      | 300 subset | Diverse scene images with captions        |
+| **CelebA** [8]        | 500 subset | Face images with 40 binary attributes     |
 | **Stanford Dogs** [9] | 500 subset | 120 dog breeds for fine-grained retrieval |
 
 ## Tasks
 
 ### Task 1: Baseline (Complete)
+
 - Set up CLIP (ViT-B/32) with HuggingFace Transformers [1]
 - Curated subsets from Flickr8k (300 images), CelebA (500 faces), and Stanford Dogs (500 images)
 - Computed and saved CLIP embeddings
@@ -32,15 +32,18 @@ q' = q + α·embed("positive attributes") - β·embed("negative attributes")
 **Key finding**: CLIP achieves ~84% on objective queries (glasses, smiling, golden retriever) but only ~20-30% on subjective queries (looking guilty).
 
 ### Task 2: Autoencoders (Complete)
+
 - Trained separate autoencoders on Flickr8k, CelebA, and Stanford Dogs embeddings
 - All models achieved <0.001 MSE reconstruction loss
 
 ### Task 3: Language Feedback Loop (Complete)
+
 - Parse natural language critiques into positive/negative attributes
 - Update query embeddings with semantic directions
 - Demonstrated on objective and subjective queries across all datasets
 
 ### Task 4: Experiments & Results (Complete)
+
 - Hyperparameter tuning for optimal α and β
 - Comparison of objective vs subjective queries
 - Multi-round feedback performance tracking
@@ -58,6 +61,7 @@ pip install transformers torch pillow matplotlib numpy pandas tqdm
 ```
 
 ## Experiment
+
 | Query                       | CLIP P@5 | CLIP P@10 | Feedback P@5 | Feedback P@10 |
 | --------------------------- | -------- | --------- | ------------ | ------------- |
 | a golden retriever          | 0.40     | 0.60      | 0.80         | 0.60          |
@@ -83,7 +87,6 @@ pip install transformers torch pillow matplotlib numpy pandas tqdm
 | a person looking tired      | 0.20     | 0.20      | 0.80         | 0.60          |
 | a person looking confident  | 0.60     | 0.70      | 1.00         | 1.00          |
 
-
 | Metric | CLIP Mean | CLIP Median | Feedback Mean | Feedback Median | Wilcoxon Statistic | p-value |
 | ------ | --------- | ----------- | ------------- | --------------- | ------------------ | ------- |
 | P@5    | 0.636     | 0.600       | 0.827         | 0.800           | 114.0              | 0.0010  |
@@ -103,11 +106,11 @@ pip install transformers torch pillow matplotlib numpy pandas tqdm
 
 ## References
 
-[1] A. Radford, J. W. Kim, C. Hallacy, A. Ramesh, G. Goh, S. Agarwal, G. Sastry, A. Askell, P. Mishkin, J. Clark, G. Krueger, and I. Sutskever, "Learning Transferable Visual Models From Natural Language Supervision," in *Proc. Int. Conf. Machine Learning (ICML)*, 2021. [Online]. Available: https://arxiv.org/abs/2103.00020
+[1] A. Radford, J. W. Kim, C. Hallacy, A. Ramesh, G. Goh, S. Agarwal, G. Sastry, A. Askell, P. Mishkin, J. Clark, G. Krueger, and I. Sutskever, "Learning Transferable Visual Models From Natural Language Supervision," in _Proc. Int. Conf. Machine Learning (ICML)_, 2021. [Online]. Available: https://arxiv.org/abs/2103.00020
 
-[2] D. Bank, N. Koenigstein, and R. Giryes, "Autoencoders," *arXiv preprint arXiv:2003.05991*, 2020. [Online]. Available: https://arxiv.org/abs/2003.05991
+[2] D. Bank, N. Koenigstein, and R. Giryes, "Autoencoders," _arXiv preprint arXiv:2003.05991_, 2020. [Online]. Available: https://arxiv.org/abs/2003.05991
 
-[3] U. Michelucci, "An Introduction to Autoencoders," *arXiv preprint arXiv:2201.03898*, Jan. 2022. [Online]. Available: https://arxiv.org/abs/2201.03898
+[3] U. Michelucci, "An Introduction to Autoencoders," _arXiv preprint arXiv:2201.03898_, Jan. 2022. [Online]. Available: https://arxiv.org/abs/2201.03898
 
 [4] TensorFlow, "Intro to Autoencoders," TensorFlow Tutorials, 2024. [Online]. Available: https://www.tensorflow.org/tutorials/generative/autoencoder
 
@@ -117,8 +120,8 @@ pip install transformers torch pillow matplotlib numpy pandas tqdm
 
 [7] A. JN, "Flickr8k Dataset," Kaggle, 2020. [Online]. Available: https://www.kaggle.com/datasets/adityajn105/flickr8k/data
 
-[8] Z. Liu, P. Luo, X. Wang, and X. Tang, "Deep Learning Face Attributes in the Wild," in *Proc. Int. Conf. Computer Vision (ICCV)*, 2015. [Online]. Available: https://mmlab.ie.cuhk.edu.hk/projects/CelebA.html
+[8] Z. Liu, P. Luo, X. Wang, and X. Tang, "Deep Learning Face Attributes in the Wild," in _Proc. Int. Conf. Computer Vision (ICCV)_, 2015. [Online]. Available: https://mmlab.ie.cuhk.edu.hk/projects/CelebA.html
 
-[9] A. Khosla, N. Jayadevaprakash, B. Yao, and L. Fei-Fei, "Novel Dataset for Fine-Grained Image Categorization: Stanford Dogs," in *Proc. CVPR Workshop on Fine-Grained Visual Categorization (FGVC)*, 2011. [Online]. Available: https://www.kaggle.com/datasets/jessicali9530/stanford-dogs-dataset
+[9] A. Khosla, N. Jayadevaprakash, B. Yao, and L. Fei-Fei, "Novel Dataset for Fine-Grained Image Categorization: Stanford Dogs," in _Proc. CVPR Workshop on Fine-Grained Visual Categorization (FGVC)_, 2011. [Online]. Available: https://www.kaggle.com/datasets/jessicali9530/stanford-dogs-dataset
 
 [10] HuggingFace, "CLIP Documentation," HuggingFace Transformers, 2024. [Online]. Available: https://huggingface.co/docs/transformers/en/model_doc/clip

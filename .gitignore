@@ -207,6 +207,10 @@ marimo/_lsp/
 __marimo__/
 
 
+# task_notes/
+data/celeba-sample.zip
+data/flickr8k.zip
+data/celeba-sample/
 
 data/img-align-celeba/
 img-align-celeba/
@@ -224,3 +228,9 @@ data/flickr8k.zip
 data/celeba-sample.zip
 celeba_subset/
 stanford_dogs_subset/
+data/list_attr_celeba.csv
+data/celeba-dataset/
+data/flickr8k_subset/
+celeba_subset/
+stanford_dogs_subset/
+step-01_FULL.ipynb
