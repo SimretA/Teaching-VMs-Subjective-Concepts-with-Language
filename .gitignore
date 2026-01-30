@@ -216,3 +216,11 @@ data/image_embeddings.npz
 image_embeddings.npz
 images_subset/
 data/celeba_subset/
+data/celeba-subset/
+data/celeba-sample/
+data/celeba-dataset/
+data/flickr8k_subset/
+data/flickr8k.zip
+data/celeba-sample.zip
+celeba_subset/
+stanford_dogs_subset/
