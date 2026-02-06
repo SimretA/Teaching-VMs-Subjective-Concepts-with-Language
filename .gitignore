@@ -207,7 +207,7 @@ marimo/_lsp/
 __marimo__/
 
 
-# task_notes/
+task_notes/
 data/celeba-sample.zip
 data/flickr8k.zip
 data/celeba-sample/
@@ -231,6 +231,17 @@ stanford_dogs_subset/
 data/list_attr_celeba.csv
 data/celeba-dataset/
 data/flickr8k_subset/
+data/stanford/
 celeba_subset/
 stanford_dogs_subset/
 step-01_FULL.ipynb
+
+
+flickr_autoencoder.pt
+celeba_autoencoder.pt
+stanford_dogs_autoencoder.pt
+
+
+step-01.ipynb
+step-01_FULL.ipynb
+.ipynb_checkpoints/
