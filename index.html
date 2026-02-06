@@ -1,0 +1,1230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLIP Image Retrieval with Query Steering</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px 0 rgba(0, 0, 0, 0.06);
+            --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text);
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: var(--surface);
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.75em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .header p {
+            opacity: 0.95;
+            font-size: 1.15em;
+            font-weight: 300;
+        }
+
+        .header .subtitle {
+            margin-top: 10px;
+            font-size: 0.95em;
+            opacity: 0.85;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            font-size: 1.5em;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-description {
+            color: var(--text-light);
+            margin-bottom: 20px;
+            font-size: 0.95em;
+            line-height: 1.7;
+        }
+
+        .info-card {
+            background: linear-gradient(135deg, #e0e7ff 0%, #ddd6fe 100%);
+            border-left: 4px solid var(--primary);
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 30px;
+        }
+
+        .info-card h3 {
+            color: var(--primary-dark);
+            margin-bottom: 8px;
+            font-size: 1.1em;
+        }
+
+        .info-card p {
+            color: var(--text);
+            font-size: 0.95em;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 30px;
+        }
+
+        .search-box input {
+            flex: 1;
+            padding: 16px 24px;
+            font-size: 1.1em;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            outline: none;
+            transition: all 0.3s;
+            background: var(--surface);
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .search-box button {
+            padding: 16px 32px;
+            font-size: 1.1em;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            box-shadow: var(--shadow);
+        }
+
+        .search-box button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .search-box button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .feedback-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+            margin-bottom: 30px;
+        }
+
+        .feedback-card {
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            background: var(--surface);
+            transition: all 0.3s;
+        }
+
+        .feedback-card:hover {
+            border-color: var(--primary);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .feedback-card.positive {
+            border-top: 3px solid var(--success);
+        }
+
+        .feedback-card.negative {
+            border-top: 3px solid var(--danger);
+        }
+
+        .feedback-card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .feedback-card-header h3 {
+            font-size: 1.3em;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+
+        .feedback-card.positive .feedback-card-header h3 {
+            color: var(--success);
+        }
+
+        .feedback-card.negative .feedback-card-header h3 {
+            color: var(--danger);
+        }
+
+        .feedback-explanation {
+            font-size: 0.9em;
+            color: var(--text-light);
+            margin-bottom: 16px;
+            padding: 12px;
+            background: var(--bg);
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+
+        .alpha-beta-control {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            padding: 16px;
+            background: var(--bg);
+            border-radius: 10px;
+        }
+
+        .alpha-beta-control label {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .alpha-beta-control label span {
+            font-size: 0.9em;
+            font-weight: 500;
+            color: var(--text);
+        }
+
+        .alpha-beta-control label .param-explanation {
+            font-size: 0.8em;
+            color: var(--text-light);
+            font-weight: normal;
+        }
+
+        .alpha-beta-control input {
+            padding: 10px 14px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+        }
+
+        .alpha-beta-control input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .feedback-list {
+            min-height: 120px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 16px;
+        }
+
+        .feedback-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 0;
+            margin-bottom: 8px;
+            background: transparent;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .feedback-item:hover {
+            background: var(--bg);
+            border-radius: 8px;
+            padding: 8px 12px;
+        }
+
+        .feedback-item input {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95em;
+            transition: border-color 0.2s;
+        }
+
+        .feedback-item input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .remove-btn {
+            background: transparent;
+            color: var(--danger);
+            border: 2px solid var(--danger);
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.2em;
+            font-weight: 600;
+            transition: all 0.2s;
+            min-width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .remove-btn:hover {
+            background: var(--danger);
+            color: white;
+            transform: scale(1.1);
+        }
+
+        .add-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.95em;
+            font-weight: 600;
+            width: 100%;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .add-btn:hover {
+            background: #059669;
+            transform: translateY(-1px);
+            box-shadow: var(--shadow);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px;
+            color: var(--text-light);
+            font-size: 1.1em;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        .active-feedback {
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 30px;
+        }
+
+        .active-feedback h3 {
+            margin-bottom: 20px;
+            color: var(--text);
+            font-size: 1.4em;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .active-feedback-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .active-feedback-item {
+            padding: 20px;
+        }
+
+        .active-feedback-item.positive {
+            background: var(--surface);
+            border: 2px solid var(--success);
+            border-radius: 12px;
+        }
+
+        .active-feedback-item.negative {
+            background: var(--surface);
+            border: 2px solid var(--danger);
+            border-radius: 12px;
+        }
+
+        .active-feedback-item strong {
+            display: block;
+            margin-bottom: 12px;
+            font-size: 0.95em;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text);
+        }
+
+        .active-feedback-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .feedback-tag {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+            box-shadow: var(--shadow);
+        }
+
+        .feedback-tag.positive {
+            background: transparent;
+            color: var(--success);
+            border: 2px solid var(--success);
+        }
+
+        .feedback-tag.negative {
+            background: transparent;
+            color: var(--danger);
+            border: 2px solid var(--danger);
+        }
+
+        .feedback-params {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 2px solid var(--border);
+        }
+
+        .feedback-param-item {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .feedback-param-item label {
+            font-size: 0.85em;
+            font-weight: 600;
+            color: var(--text);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .feedback-param-item input {
+            padding: 10px 14px;
+            border: 2px solid var(--border);
+            border-radius: 8px;
+            font-size: 1em;
+            transition: border-color 0.3s;
+            width: 100%;
+        }
+
+        .feedback-param-item input:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .results-section {
+            margin-top: 40px;
+        }
+
+        .results-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid var(--border);
+        }
+
+        .results-header h2 {
+            font-size: 1.8em;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .results-count {
+            font-size: 1em;
+            color: var(--text-light);
+            font-weight: 500;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 24px;
+        }
+
+        .result-item {
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            transition: all 0.3s;
+            background: var(--surface);
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .result-item:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary);
+        }
+
+        .result-item img {
+            width: 100%;
+            height: auto;
+            min-height: 300px;
+            max-height: 400px;
+            object-fit: contain;
+            display: block;
+            background: var(--bg);
+            padding: 8px;
+        }
+
+        .result-info {
+            padding: 16px;
+            border-top: 1px solid var(--border);
+            background: var(--surface);
+        }
+
+        .result-info .name {
+            font-size: 0.85em;
+            color: var(--text-light);
+            margin-bottom: 8px;
+            word-break: break-all;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .result-info .similarity {
+            font-size: 1em;
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .error {
+            background: #fef2f2;
+            color: #991b1b;
+            padding: 20px;
+            border-radius: 12px;
+            margin: 20px 0;
+            border-left: 4px solid var(--danger);
+        }
+
+        .dataset-selector {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .dataset-selector select {
+            padding: 14px 20px;
+            font-size: 1.05em;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            outline: none;
+            background: var(--surface);
+            cursor: pointer;
+            min-width: 250px;
+            transition: all 0.3s;
+        }
+
+        .dataset-selector select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .dataset-selector select:hover {
+            border-color: var(--primary);
+        }
+
+        .dataset-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .dataset-info #datasetName {
+            font-weight: 600;
+            color: var(--text);
+            font-size: 1.05em;
+        }
+
+        .dataset-info .dataset-stats {
+            font-size: 0.9em;
+            color: var(--text-light);
+        }
+
+        .dataset-loading {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--primary);
+            font-size: 0.95em;
+        }
+
+        .dataset-loading::after {
+            content: '';
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--primary);
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .formula-box {
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            text-align: center;
+            font-size: 1.1em;
+            color: var(--text);
+        }
+
+        .formula-box .formula {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        @media (max-width: 768px) {
+            .feedback-section {
+                grid-template-columns: 1fr;
+            }
+
+            .results-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            }
+
+            .header h1 {
+                font-size: 2em;
+            }
+
+            .content {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>CLIP Image Retrieval</h1>
+            <p>Query Steering with Language Feedback</p>
+        </div>
+
+        <div class="content">
+            <!-- Dataset Selection Section -->
+            <div class="section">
+                <div class="section-title">Dataset Selection</div>
+                <div class="section-description">
+                    Choose which image dataset to search. Each dataset has pre-computed CLIP embeddings for fast retrieval.
+                </div>
+                
+                <div class="dataset-selector">
+                    <select id="datasetSelect" onchange="switchDataset()">
+                        <option value="">Loading datasets...</option>
+                    </select>
+                    <div id="datasetInfo" class="dataset-info">
+                        <span id="datasetName">-</span>
+                        <span id="datasetStats" class="dataset-stats">-</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search Section -->
+            <div class="section">
+                <div class="section-title">Search Query</div>
+                <div class="section-description">
+                    Enter a natural language query to search for images. The system uses CLIP embeddings to find semantically similar images.
+                </div>
+
+                <div class="search-box">
+                    <input 
+                        type="text" 
+                        id="queryInput" 
+                        placeholder="e.g., 'a guilty dog', 'a happy person playing sports', 'a red car on a sunny day'"
+                        value="a guilty dog"
+                    >
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                        <label for="topKInput" style="font-size: 0.9em; color: var(--text-light); white-space: nowrap;">Top K:</label>
+                        <input 
+                            type="number" 
+                            id="topKInput" 
+                            value="10" 
+                            min="1" 
+                            max="50" 
+                            style="width: 70px; padding: 12px; border: 2px solid var(--border); border-radius: 8px; font-size: 1em;"
+                        >
+                    </div>
+                    <button id="searchBtn" onclick="performSearch()">Search Images</button>
+                </div>
+            </div>
+
+            <!-- Feedback Section -->
+            <div class="section">
+                <div class="section-title">Query Steering Parameters</div>
+                <div class="section-description">
+                    Customize the search by specifying concepts to emphasize (positive) or suppress (negative). These modify the query embedding to better match your intent. You can add, edit, or remove concepts as needed.
+                </div>
+
+                <div class="feedback-section">
+                    <div class="feedback-card positive">
+                        <div class="feedback-card-header">
+                            <h3>Positive Concepts</h3>
+                        </div>
+                        <div class="feedback-explanation">
+                            <strong>Purpose:</strong> These concepts are <em>added</em> to your query embedding, making the search emphasize images that match these attributes. For example, adding "sad" and "droopy" will prioritize images with those characteristics.
+                        </div>
+                        <div class="alpha-beta-control">
+                            <label>
+                                <span>Alpha (α) - Steering Strength</span>
+                                <span class="param-explanation">Controls how strongly positive concepts influence results (0.1 = subtle, 0.8 = strong)</span>
+                                <input type="number" id="alphaInput" value="0.4" step="0.1" min="0.1" max="0.8">
+                            </label>
+                        </div>
+                        <div class="feedback-list" id="positiveList"></div>
+                        <button class="add-btn" onclick="addFeedbackItem('positive')">
+                            <span>Add Positive Concept</span>
+                        </button>
+                    </div>
+
+                    <div class="feedback-card negative">
+                        <div class="feedback-card-header">
+                            <h3>Negative Concepts</h3>
+                        </div>
+                        <div class="feedback-explanation">
+                            <strong>Purpose:</strong> These concepts are <em>subtracted</em> from your query embedding, making the search avoid images with these attributes. For example, adding "happy" and "energetic" will suppress images with those characteristics.
+                        </div>
+                        <div class="alpha-beta-control">
+                            <label>
+                                <span>Beta (β) - Steering Strength</span>
+                                <span class="param-explanation">Controls how strongly negative concepts suppress results (0.1 = subtle, 0.8 = strong)</span>
+                                <input type="number" id="betaInput" value="0.4" step="0.1" min="0.1" max="0.8">
+                            </label>
+                        </div>
+                        <div class="feedback-list" id="negativeList"></div>
+                        <button class="add-btn" onclick="addFeedbackItem('negative')">
+                            <span>Add Negative Concept</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="loading" class="loading" style="display: none;">
+                Processing search query and computing similarities
+            </div>
+
+            <div id="error" class="error" style="display: none;"></div>
+
+            <div class="active-feedback" id="activeFeedback" style="display: none;">
+                <h3>Active Steering Configuration</h3>
+                <p style="margin-bottom: 16px; color: var(--text-light);">Current feedback parameters applied to this search:</p>
+                <div class="active-feedback-content">
+                    <div class="active-feedback-item positive">
+                        <strong>Positive Concepts (Emphasizing)</strong>
+                        <div class="active-feedback-tags" id="activePositiveTags">
+                            <span class="feedback-tag positive">None</span>
+                        </div>
+                    </div>
+                    <div class="active-feedback-item negative">
+                        <strong>Negative Concepts (Suppressing)</strong>
+                        <div class="active-feedback-tags" id="activeNegativeTags">
+                            <span class="feedback-tag negative">None</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="feedback-params">
+                    <div class="feedback-param-item">
+                        <label for="activeAlphaInput">Alpha (α)</label>
+                        <input type="number" id="activeAlphaInput" value="0.4" step="0.1" min="0.1" max="0.8" onchange="updateActiveParams()">
+                    </div>
+                    <div class="feedback-param-item">
+                        <label for="activeBetaInput">Beta (β)</label>
+                        <input type="number" id="activeBetaInput" value="0.4" step="0.1" min="0.1" max="0.8" onchange="updateActiveParams()">
+                    </div>
+                </div>
+            </div>
+
+            <div class="results-section" id="resultsSection" style="display: none;">
+                <div class="results-header">
+                    <h2>Search Results</h2>
+                    <span class="results-count" id="resultsCount"></span>
+                </div>
+                <div class="results-grid" id="resultsGrid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Get port from current URL or default to 5001
+        const currentPort = window.location.port || '5001';
+        const API_URL = `http://localhost:${currentPort}`;
+
+        // Initialize with empty feedback lists
+        let positiveFeedback = [];
+        let negativeFeedback = [];
+        
+        // Track the last search query to detect new searches
+        let lastSearchQuery = '';
+        
+        // Dataset state
+        let currentDataset = null;
+        let datasetsInfo = {};
+
+        // Load available datasets on page load
+        async function loadDatasets() {
+            try {
+                const response = await fetch(`${API_URL}/datasets`);
+                if (!response.ok) throw new Error('Failed to fetch datasets');
+                
+                const data = await response.json();
+                datasetsInfo = data.datasets;
+                currentDataset = data.current_dataset;
+                
+                const select = document.getElementById('datasetSelect');
+                select.innerHTML = '';
+                
+                // Populate dropdown with available datasets
+                for (const [key, info] of Object.entries(datasetsInfo)) {
+                    const option = document.createElement('option');
+                    option.value = key;
+                    option.textContent = info.name;
+                    option.disabled = !info.available;
+                    if (!info.available) {
+                        option.textContent += ' (embeddings not found)';
+                    }
+                    if (key === currentDataset) {
+                        option.selected = true;
+                    }
+                    select.appendChild(option);
+                }
+                
+                // Update dataset info display
+                updateDatasetInfo(currentDataset);
+                
+            } catch (error) {
+                console.error('Error loading datasets:', error);
+                document.getElementById('datasetSelect').innerHTML = '<option value="">Error loading datasets</option>';
+            }
+        }
+
+        function updateDatasetInfo(datasetKey) {
+            const info = datasetsInfo[datasetKey];
+            if (info) {
+                document.getElementById('datasetName').textContent = info.description;
+                document.getElementById('datasetStats').textContent = info.available ? 
+                    'Ready to search' : 'Embeddings not available';
+            }
+        }
+
+        async function switchDataset() {
+            const select = document.getElementById('datasetSelect');
+            const newDataset = select.value;
+            
+            if (!newDataset || newDataset === currentDataset) return;
+            
+            // Show loading state
+            const infoDiv = document.getElementById('datasetInfo');
+            const originalContent = infoDiv.innerHTML;
+            infoDiv.innerHTML = '<span class="dataset-loading">Switching dataset</span>';
+            select.disabled = true;
+            
+            try {
+                const response = await fetch(`${API_URL}/datasets/switch`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dataset: newDataset })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.error || 'Failed to switch dataset');
+                }
+                
+                currentDataset = newDataset;
+                
+                // Update info display
+                document.getElementById('datasetName').textContent = data.description;
+                document.getElementById('datasetStats').textContent = `${data.num_embeddings} images loaded`;
+                
+                // Clear previous results
+                document.getElementById('resultsSection').style.display = 'none';
+                document.getElementById('activeFeedback').style.display = 'none';
+                
+                // Clear feedback lists for new dataset
+                document.getElementById('positiveList').innerHTML = '';
+                document.getElementById('negativeList').innerHTML = '';
+                positiveFeedback = [];
+                negativeFeedback = [];
+                
+                console.log(`Switched to dataset: ${data.name}`);
+                
+            } catch (error) {
+                console.error('Error switching dataset:', error);
+                showError(error.message);
+                // Revert selection
+                select.value = currentDataset;
+                infoDiv.innerHTML = originalContent;
+            } finally {
+                select.disabled = false;
+            }
+        }
+
+        // Load datasets on page load
+        document.addEventListener('DOMContentLoaded', loadDatasets);
+
+        function addFeedbackItem(type) {
+            const listId = type === 'positive' ? 'positiveList' : 'negativeList';
+            const list = document.getElementById(listId);
+            
+            const item = document.createElement('div');
+            item.className = 'feedback-item';
+            item.innerHTML = `
+                <input type="text" placeholder="Enter concept (e.g., 'sad', 'droopy', 'looking down')" onchange="updateFeedback('${type}', this)" onkeypress="if(event.key==='Enter') this.blur()">
+                <button class="remove-btn" onclick="removeFeedbackItem(this, '${type}')" title="Remove this concept">×</button>
+            `;
+            
+            list.appendChild(item);
+            item.querySelector('input').focus();
+        }
+
+        function removeFeedbackItem(button, type) {
+            const item = button.parentElement;
+            const input = item.querySelector('input');
+            const value = input.value.trim();
+            
+            if (type === 'positive') {
+                positiveFeedback = positiveFeedback.filter(f => f !== value);
+            } else {
+                negativeFeedback = negativeFeedback.filter(f => f !== value);
+            }
+            
+            item.remove();
+        }
+
+        function updateFeedback(type, input) {
+            const value = input.value.trim();
+            if (!value) return;
+            
+            if (type === 'positive') {
+                if (!positiveFeedback.includes(value)) {
+                    positiveFeedback.push(value);
+                }
+            } else {
+                if (!negativeFeedback.includes(value)) {
+                    negativeFeedback.push(value);
+                }
+            }
+        }
+
+        function displayFeedback(feedback) {
+            // Always update feedback display with what the server returned
+            // Clear existing lists
+            document.getElementById('positiveList').innerHTML = '';
+            document.getElementById('negativeList').innerHTML = '';
+            
+            positiveFeedback = feedback.positive || [];
+            negativeFeedback = feedback.negative || [];
+            
+            // Display positive feedback
+            positiveFeedback.forEach(item => {
+                const list = document.getElementById('positiveList');
+                const div = document.createElement('div');
+                div.className = 'feedback-item';
+                div.innerHTML = `
+                    <input type="text" value="${item.replace(/"/g, '&quot;')}" onchange="updateFeedback('positive', this)" onkeypress="if(event.key==='Enter') this.blur()">
+                    <button class="remove-btn" onclick="removeFeedbackItem(this, 'positive')" title="Remove this concept">×</button>
+                `;
+                list.appendChild(div);
+            });
+            
+            // Display negative feedback
+            negativeFeedback.forEach(item => {
+                const list = document.getElementById('negativeList');
+                const div = document.createElement('div');
+                div.className = 'feedback-item';
+                div.innerHTML = `
+                    <input type="text" value="${item.replace(/"/g, '&quot;')}" onchange="updateFeedback('negative', this)" onkeypress="if(event.key==='Enter') this.blur()">
+                    <button class="remove-btn" onclick="removeFeedbackItem(this, 'negative')" title="Remove this concept">×</button>
+                `;
+                list.appendChild(div);
+            });
+            
+            // Always update alpha and beta if provided
+            if (feedback.alpha !== undefined) {
+                document.getElementById('alphaInput').value = feedback.alpha;
+            }
+            if (feedback.beta !== undefined) {
+                document.getElementById('betaInput').value = feedback.beta;
+            }
+        }
+
+        async function performSearch() {
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) {
+                showError('Please enter a search query');
+                return;
+            }
+
+            // Check if this is a new query (different from last search)
+            const isNewQuery = query !== lastSearchQuery;
+            
+            // If it's a new query, clear all previous feedback to get fresh AI suggestions
+            if (isNewQuery) {
+                document.getElementById('positiveList').innerHTML = '';
+                document.getElementById('negativeList').innerHTML = '';
+                positiveFeedback = [];
+                negativeFeedback = [];
+                // Reset alpha and beta to defaults
+                document.getElementById('alphaInput').value = 0.4;
+                document.getElementById('betaInput').value = 0.4;
+            }
+            
+            // Update last search query
+            lastSearchQuery = query;
+
+            // Collect current feedback from inputs (will be empty for new queries)
+            const positiveInputs = document.querySelectorAll('#positiveList input');
+            const negativeInputs = document.querySelectorAll('#negativeList input');
+            
+            const positive = Array.from(positiveInputs)
+                .map(input => input.value.trim())
+                .filter(v => v);
+            
+            const negative = Array.from(negativeInputs)
+                .map(input => input.value.trim())
+                .filter(v => v);
+            
+            const alpha = parseFloat(document.getElementById('alphaInput').value);
+            const beta = parseFloat(document.getElementById('betaInput').value);
+            
+            // Get top_k with validation
+            let topK = parseInt(document.getElementById('topKInput').value) || 10;
+            topK = Math.max(1, Math.min(50, topK)); // Clamp between 1 and 50
+            document.getElementById('topKInput').value = topK; // Update input if it was out of range
+
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('activeFeedback').style.display = 'none';
+            document.getElementById('searchBtn').disabled = true;
+
+            try {
+                // Use Groq for new queries (feedback lists will be empty)
+                // For same query refinements, use the user's custom feedback
+                let useGroq = positive.length === 0 && negative.length === 0;
+                
+                const payload = {
+                    query: query,
+                    use_groq: useGroq,
+                    positive: positive,
+                    negative: negative,
+                    alpha: alpha,
+                    beta: beta,
+                    top_k: topK
+                };
+
+                const response = await fetch(`${API_URL}/search`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Search failed');
+                }
+
+                const data = await response.json();
+                
+                // Always update feedback display (from Groq or user input)
+                displayFeedback(data.feedback);
+                
+                // Show active feedback summary
+                displayActiveFeedback(data.feedback);
+                
+                // Display results
+                displayResults(data.results, data.query);
+                
+            } catch (error) {
+                showError(error.message);
+            } finally {
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('searchBtn').disabled = false;
+            }
+        }
+
+        function updateActiveParams() {
+            // Sync active params with main inputs
+            const activeAlpha = document.getElementById('activeAlphaInput').value;
+            const activeBeta = document.getElementById('activeBetaInput').value;
+            document.getElementById('alphaInput').value = activeAlpha;
+            document.getElementById('betaInput').value = activeBeta;
+        }
+
+        function displayActiveFeedback(feedback) {
+            const activeFeedbackDiv = document.getElementById('activeFeedback');
+            const positiveTagsDiv = document.getElementById('activePositiveTags');
+            const negativeTagsDiv = document.getElementById('activeNegativeTags');
+            
+            // Ensure feedback arrays exist (handle None/null/undefined)
+            const positive = Array.isArray(feedback.positive) ? feedback.positive : [];
+            const negative = Array.isArray(feedback.negative) ? feedback.negative : [];
+            
+            // Display positive feedback
+            if (positive.length > 0) {
+                positiveTagsDiv.innerHTML = positive.map(item => 
+                    `<span class="feedback-tag positive">${String(item)}</span>`
+                ).join('');
+            } else {
+                positiveTagsDiv.innerHTML = '<span class="feedback-tag positive" style="opacity: 0.5;">None</span>';
+            }
+            
+            // Display negative feedback
+            if (negative.length > 0) {
+                negativeTagsDiv.innerHTML = negative.map(item => 
+                    `<span class="feedback-tag negative">${String(item)}</span>`
+                ).join('');
+            } else {
+                negativeTagsDiv.innerHTML = '<span class="feedback-tag negative" style="opacity: 0.5;">None</span>';
+            }
+            
+            // Display alpha and beta in editable inputs
+            const activeAlphaInput = document.getElementById('activeAlphaInput');
+            const activeBetaInput = document.getElementById('activeBetaInput');
+            if (activeAlphaInput) activeAlphaInput.value = feedback.alpha || 0.4;
+            if (activeBetaInput) activeBetaInput.value = feedback.beta || 0.4;
+            
+            // Show the active feedback section
+            activeFeedbackDiv.style.display = 'block';
+            
+            // Debug log
+            console.log('Active Feedback:', { positive, negative, alpha: feedback.alpha, beta: feedback.beta });
+        }
+
+        function displayResults(results, query) {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsGrid = document.getElementById('resultsGrid');
+            const resultsCount = document.getElementById('resultsCount');
+            
+            resultsCount.textContent = `${results.length} results for "${query}"`;
+            resultsGrid.innerHTML = '';
+            
+            if (results.length === 0) {
+                resultsGrid.innerHTML = '<p style="text-align: center; color: var(--text-light); padding: 40px;">No results found</p>';
+                resultsSection.style.display = 'block';
+                return;
+            }
+            
+            results.forEach(result => {
+                const item = document.createElement('div');
+                item.className = 'result-item';
+                
+                // Use Flask route to serve images
+                const imgSrc = result.image_name ? 
+                    `${API_URL}/images/${encodeURIComponent(result.image_name)}` : 
+                    `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect fill="%23ddd" width="200" height="200"/><text x="50%25" y="50%25" text-anchor="middle" dy=".3em" fill="%23999">Image</text></svg>`;
+                
+                const placeholder = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><rect fill='%23ddd' width='200' height='200'/><text x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999'>Not Found</text></svg>`;
+                
+                item.innerHTML = `
+                    <img src="${imgSrc}" alt="${result.image_name}" onerror="this.src='${placeholder}'">
+                    <div class="result-info">
+                        <div class="name">${result.image_name}</div>
+                        <div class="similarity">Similarity: ${(result.similarity * 100).toFixed(1)}%</div>
+                    </div>
+                `;
+                
+                resultsGrid.appendChild(item);
+            });
+            
+            resultsSection.style.display = 'block';
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error');
+            errorDiv.textContent = `Error: ${message}`;
+            errorDiv.style.display = 'block';
+        }
+
+        // Allow Enter key to trigger search
+        document.getElementById('queryInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                performSearch();
+            }
+        });
+    </script>
+</body>
+</html>

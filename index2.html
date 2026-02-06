@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CLIP Progressive Pipeline Steering</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        :root {
+            --primary: #6366f1;
+            --primary-dark: #4f46e5;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --text: #1e293b;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+            --shadow: 0 1px 3px rgba(0,0,0,0.1);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: var(--text);
+        }
+        
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            background: var(--surface);
+            border-radius: 24px;
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            color: white;
+            padding: 30px 40px;
+            text-align: center;
+        }
+        
+        .header h1 { font-size: 2.5em; margin-bottom: 8px; }
+        .header p { opacity: 0.9; font-size: 1.1em; }
+        
+        .content { padding: 30px 40px; }
+        
+        .section { margin-bottom: 30px; }
+        .section-title { font-size: 1.4em; font-weight: 600; margin-bottom: 10px; color: var(--text); }
+        .section-description { color: var(--text-light); margin-bottom: 16px; font-size: 0.95em; }
+        
+        /* Search Box */
+        .search-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .search-row input[type="text"] {
+            flex: 1;
+            min-width: 300px;
+            padding: 14px 20px;
+            font-size: 1.1em;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            outline: none;
+        }
+        
+        .search-row input:focus { border-color: var(--primary); }
+        
+        .search-row select, .search-row input[type="number"] {
+            padding: 14px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            font-size: 1em;
+        }
+        
+        .btn {
+            padding: 14px 28px;
+            font-size: 1em;
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        
+        .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        
+        .btn-progressive {
+            background: linear-gradient(135deg, var(--success), #059669);
+        }
+        
+        /* Feedback Section */
+        .feedback-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .feedback-card {
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            background: var(--surface);
+        }
+        
+        .feedback-card.positive { border-top: 3px solid var(--success); }
+        .feedback-card.negative { border-top: 3px solid var(--danger); }
+        
+        .feedback-card h3 {
+            font-size: 1.2em;
+            margin-bottom: 12px;
+        }
+        
+        .feedback-card.positive h3 { color: var(--success); }
+        .feedback-card.negative h3 { color: var(--danger); }
+        
+        .attribute-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            margin-bottom: 8px;
+            background: var(--bg);
+            border-radius: 10px;
+        }
+        
+        .attribute-item input[type="text"] {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+        }
+        
+        .attribute-item .weight-control {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            min-width: 130px;
+        }
+        
+        .attribute-item input[type="range"] {
+            width: 80px;
+            cursor: pointer;
+        }
+        
+        .attribute-item .weight-value {
+            font-size: 0.85em;
+            font-weight: 600;
+            color: var(--primary);
+            min-width: 35px;
+        }
+        
+        .remove-btn {
+            background: transparent;
+            color: var(--danger);
+            border: 2px solid var(--danger);
+            padding: 4px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+        
+        .remove-btn:hover { background: var(--danger); color: white; }
+        
+        .add-btn {
+            background: var(--success);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            width: 100%;
+            margin-top: 10px;
+        }
+        
+        .add-btn:hover { background: #059669; }
+        
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-light);
+            font-size: 1.1em;
+        }
+        
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s steps(4, end) infinite;
+        }
+        
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+        
+        /* Progressive Comparison */
+        .progressive-results {
+            margin-top: 30px;
+        }
+        
+        .stage-row {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            padding: 16px;
+            background: var(--bg);
+            border-radius: 16px;
+            align-items: flex-start;
+        }
+        
+        .stage-label {
+            min-width: 180px;
+            padding: 12px;
+            background: var(--surface);
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .stage-label h4 {
+            font-size: 0.95em;
+            margin-bottom: 4px;
+        }
+        
+        .stage-label p {
+            font-size: 0.8em;
+            color: var(--text-light);
+        }
+        
+        .stage-label .stats {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+            font-size: 0.8em;
+        }
+        
+        .stage-label .stats .avg-sim {
+            color: var(--primary);
+            font-weight: 600;
+        }
+        
+        .stage-label .stats .new-count {
+            color: var(--success);
+        }
+        
+        .stage-label.baseline { border-left: 4px solid #6b7280; }
+        .stage-label.baseline h4 { color: #6b7280; }
+        
+        .stage-label.llm { border-left: 4px solid var(--primary); }
+        .stage-label.llm h4 { color: var(--primary); }
+        
+        .stage-label.subspace { border-left: 4px solid var(--secondary); }
+        .stage-label.subspace h4 { color: var(--secondary); }
+        
+        .stage-label.energy { border-left: 4px solid var(--danger); }
+        .stage-label.energy h4 { color: var(--danger); }
+        
+        .stage-label.weighted { border-left: 4px solid var(--success); }
+        .stage-label.weighted h4 { color: var(--success); }
+        
+        .stage-images {
+            display: flex;
+            gap: 12px;
+            flex: 1;
+            overflow-x: auto;
+            padding: 4px;
+        }
+        
+        .image-card {
+            min-width: 160px;
+            max-width: 160px;
+            border: 2px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--surface);
+            transition: all 0.3s;
+        }
+        
+        .image-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .image-card.new-image {
+            border-color: var(--success);
+        }
+        
+        .image-card img {
+            width: 100%;
+            height: 140px;
+            object-fit: cover;
+        }
+        
+        .image-card .info {
+            padding: 10px;
+            text-align: center;
+            font-size: 0.85em;
+        }
+        
+        .image-card .info .rank {
+            font-weight: 600;
+            color: var(--text);
+        }
+        
+        .image-card .info .sim {
+            color: var(--primary);
+        }
+        
+        .image-card .info .new-badge {
+            display: inline-block;
+            background: var(--success);
+            color: white;
+            font-size: 0.7em;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: 4px;
+        }
+        
+        /* Error */
+        .error {
+            background: #fef2f2;
+            color: #991b1b;
+            padding: 16px;
+            border-radius: 12px;
+            margin: 20px 0;
+            border-left: 4px solid var(--danger);
+        }
+        
+        /* Active Feedback Summary */
+        .active-feedback {
+            background: var(--bg);
+            border: 2px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .active-feedback h3 {
+            margin-bottom: 16px;
+            font-size: 1.2em;
+        }
+        
+        .feedback-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        
+        .feedback-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 500;
+        }
+        
+        .feedback-tag.positive {
+            background: rgba(16, 185, 129, 0.1);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+        
+        .feedback-tag.negative {
+            background: rgba(239, 68, 68, 0.1);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+        
+        .feedback-tag .tag-weight {
+            font-size: 0.8em;
+            opacity: 0.8;
+        }
+        
+        @media (max-width: 768px) {
+            .feedback-grid { grid-template-columns: 1fr; }
+            .stage-row { flex-direction: column; }
+            .stage-label { min-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>CLIP Progressive Pipeline</h1>
+            <p>Compare steering methods: Baseline → LLM → Subspace → Energy → Weighted</p>
+        </div>
+        
+        <div class="content">
+            <!-- Search Section -->
+            <div class="section">
+                <div class="section-title">Search Query</div>
+                <div class="search-row">
+                    <input type="text" id="queryInput" placeholder="e.g., 'a guilty dog', 'a happy person'" value="a guilty dog">
+                    <select id="datasetSelect">
+                        <option value="">Loading...</option>
+                    </select>
+                    <input type="number" id="topKInput" value="5" min="1" max="10" style="width: 70px;" title="Images per row">
+                    <button class="btn" onclick="performSearch()">Simple Search</button>
+                    <button class="btn btn-progressive" onclick="progressiveSearch()">Progressive Comparison</button>
+                </div>
+            </div>
+            
+            <!-- Feedback Section -->
+            <div class="section">
+                <div class="section-title">Attributes with Weights</div>
+                <div class="section-description">
+                    Each attribute has a weight (0-1) controlling its influence. Higher weight = stronger steering effect.
+                </div>
+                
+                <div class="feedback-grid">
+                    <div class="feedback-card positive">
+                        <h3>✅ Positive Attributes</h3>
+                        <div class="alpha-control" style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px;">
+                            <label style="font-size: 0.9em;">Alpha (α):</label>
+                            <input type="range" id="alphaSlider" min="0.1" max="0.8" step="0.1" value="0.4" oninput="document.getElementById('alphaValue').textContent = this.value">
+                            <span id="alphaValue" style="font-weight: 600; color: var(--success);">0.4</span>
+                        </div>
+                        <div id="positiveList"></div>
+                        <button class="add-btn" onclick="addAttribute('positive')">+ Add Positive</button>
+                    </div>
+                    
+                    <div class="feedback-card negative">
+                        <h3>❌ Negative Attributes</h3>
+                        <div class="beta-control" style="margin-bottom: 12px; display: flex; align-items: center; gap: 10px;">
+                            <label style="font-size: 0.9em;">Beta (β):</label>
+                            <input type="range" id="betaSlider" min="0.1" max="0.8" step="0.1" value="0.4" oninput="document.getElementById('betaValue').textContent = this.value">
+                            <span id="betaValue" style="font-weight: 600; color: var(--danger);">0.4</span>
+                        </div>
+                        <div id="negativeList"></div>
+                        <button class="add-btn" onclick="addAttribute('negative')">+ Add Negative</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="loading" class="loading" style="display: none;">Processing search</div>
+            <div id="error" class="error" style="display: none;"></div>
+            
+            <!-- Active Feedback Summary -->
+            <div id="activeFeedback" class="active-feedback" style="display: none;">
+                <h3>🎯 Active Steering Configuration</h3>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+                    <div>
+                        <strong style="color: var(--success);">Positive (α=<span id="activeAlpha">0.4</span>):</strong>
+                        <div id="activePositiveTags" class="feedback-tags"></div>
+                    </div>
+                    <div>
+                        <strong style="color: var(--danger);">Negative (β=<span id="activeBeta">0.4</span>):</strong>
+                        <div id="activeNegativeTags" class="feedback-tags"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Progressive Results -->
+            <div id="progressiveResults" class="progressive-results" style="display: none;">
+                <div class="section-title">Progressive Pipeline Comparison</div>
+                <div id="stagesContainer"></div>
+            </div>
+            
+            <!-- Simple Results -->
+            <div id="simpleResults" style="display: none;">
+                <div class="section-title">Search Results</div>
+                <div id="simpleResultsGrid" class="stage-images"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        const currentPort = window.location.port || '5002';
+        const API_URL = `http://localhost:${currentPort}`;
+        
+        let currentDataset = null;
+        let lastQuery = '';
+        
+        // Load datasets
+        async function loadDatasets() {
+            try {
+                const response = await fetch(`${API_URL}/datasets`);
+                const data = await response.json();
+                
+                const select = document.getElementById('datasetSelect');
+                select.innerHTML = '';
+                
+                for (const [key, info] of Object.entries(data.datasets)) {
+                    const option = document.createElement('option');
+                    option.value = key;
+                    option.textContent = info.name;
+                    option.disabled = !info.available;
+                    if (key === data.current_dataset) option.selected = true;
+                    select.appendChild(option);
+                }
+                
+                currentDataset = data.current_dataset;
+            } catch (e) {
+                console.error('Error loading datasets:', e);
+            }
+        }
+        
+        document.getElementById('datasetSelect').addEventListener('change', async function() {
+            const dataset = this.value;
+            if (dataset === currentDataset) return;
+            
+            try {
+                const response = await fetch(`${API_URL}/datasets/switch`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ dataset })
+                });
+                
+                if (response.ok) {
+                    currentDataset = dataset;
+                    clearResults();
+                }
+            } catch (e) {
+                console.error('Error switching dataset:', e);
+            }
+        });
+        
+        function clearResults() {
+            document.getElementById('progressiveResults').style.display = 'none';
+            document.getElementById('simpleResults').style.display = 'none';
+            document.getElementById('activeFeedback').style.display = 'none';
+        }
+        
+        function addAttribute(type) {
+            const list = document.getElementById(type + 'List');
+            const item = document.createElement('div');
+            item.className = 'attribute-item';
+            item.innerHTML = `
+                <input type="text" placeholder="Enter attribute" onchange="updateAttribute(this)">
+                <div class="weight-control">
+                    <input type="range" min="0" max="1" step="0.1" value="0.7" 
+                           oninput="this.parentElement.querySelector('.weight-value').textContent = this.value">
+                    <span class="weight-value">0.7</span>
+                </div>
+                <button class="remove-btn" onclick="this.parentElement.remove()">×</button>
+            `;
+            list.appendChild(item);
+            item.querySelector('input[type="text"]').focus();
+        }
+        
+        function collectFeedback() {
+            const positive = [];
+            const negative = [];
+            
+            document.querySelectorAll('#positiveList .attribute-item').forEach(item => {
+                const text = item.querySelector('input[type="text"]').value.trim();
+                const weight = parseFloat(item.querySelector('input[type="range"]').value);
+                if (text) positive.push({ attribute: text, weight });
+            });
+            
+            document.querySelectorAll('#negativeList .attribute-item').forEach(item => {
+                const text = item.querySelector('input[type="text"]').value.trim();
+                const weight = parseFloat(item.querySelector('input[type="range"]').value);
+                if (text) negative.push({ attribute: text, weight });
+            });
+            
+            return {
+                positive,
+                negative,
+                alpha: parseFloat(document.getElementById('alphaSlider').value),
+                beta: parseFloat(document.getElementById('betaSlider').value)
+            };
+        }
+        
+        function displayFeedback(feedback) {
+            // Clear existing
+            document.getElementById('positiveList').innerHTML = '';
+            document.getElementById('negativeList').innerHTML = '';
+            
+            // Display positive
+            (feedback.positive || []).forEach(attr => {
+                const list = document.getElementById('positiveList');
+                const item = document.createElement('div');
+                item.className = 'attribute-item';
+                const attrText = typeof attr === 'string' ? attr : attr.attribute;
+                const weight = typeof attr === 'string' ? 0.7 : (attr.weight || 0.7);
+                item.innerHTML = `
+                    <input type="text" value="${attrText}" onchange="updateAttribute(this)">
+                    <div class="weight-control">
+                        <input type="range" min="0" max="1" step="0.1" value="${weight}"
+                               oninput="this.parentElement.querySelector('.weight-value').textContent = this.value">
+                        <span class="weight-value">${weight}</span>
+                    </div>
+                    <button class="remove-btn" onclick="this.parentElement.remove()">×</button>
+                `;
+                list.appendChild(item);
+            });
+            
+            // Display negative
+            (feedback.negative || []).forEach(attr => {
+                const list = document.getElementById('negativeList');
+                const item = document.createElement('div');
+                item.className = 'attribute-item';
+                const attrText = typeof attr === 'string' ? attr : attr.attribute;
+                const weight = typeof attr === 'string' ? 0.7 : (attr.weight || 0.7);
+                item.innerHTML = `
+                    <input type="text" value="${attrText}" onchange="updateAttribute(this)">
+                    <div class="weight-control">
+                        <input type="range" min="0" max="1" step="0.1" value="${weight}"
+                               oninput="this.parentElement.querySelector('.weight-value').textContent = this.value">
+                        <span class="weight-value">${weight}</span>
+                    </div>
+                    <button class="remove-btn" onclick="this.parentElement.remove()">×</button>
+                `;
+                list.appendChild(item);
+            });
+            
+            // Update alpha/beta
+            if (feedback.alpha) {
+                document.getElementById('alphaSlider').value = feedback.alpha;
+                document.getElementById('alphaValue').textContent = feedback.alpha;
+            }
+            if (feedback.beta) {
+                document.getElementById('betaSlider').value = feedback.beta;
+                document.getElementById('betaValue').textContent = feedback.beta;
+            }
+        }
+        
+        function displayActiveFeedback(feedback) {
+            document.getElementById('activeAlpha').textContent = feedback.alpha || 0.4;
+            document.getElementById('activeBeta').textContent = feedback.beta || 0.4;
+            
+            const positiveTags = document.getElementById('activePositiveTags');
+            const negativeTags = document.getElementById('activeNegativeTags');
+            
+            positiveTags.innerHTML = (feedback.positive || []).map(attr => {
+                const text = typeof attr === 'string' ? attr : attr.attribute;
+                const weight = typeof attr === 'string' ? '0.7' : (attr.weight || 0.7);
+                return `<span class="feedback-tag positive">${text} <span class="tag-weight">(${weight})</span></span>`;
+            }).join('') || '<span style="color: var(--text-light);">None</span>';
+            
+            negativeTags.innerHTML = (feedback.negative || []).map(attr => {
+                const text = typeof attr === 'string' ? attr : attr.attribute;
+                const weight = typeof attr === 'string' ? '0.7' : (attr.weight || 0.7);
+                return `<span class="feedback-tag negative">${text} <span class="tag-weight">(${weight})</span></span>`;
+            }).join('') || '<span style="color: var(--text-light);">None</span>';
+            
+            document.getElementById('activeFeedback').style.display = 'block';
+        }
+        
+        async function performSearch() {
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) return showError('Please enter a query');
+            
+            const isNewQuery = query !== lastQuery;
+            if (isNewQuery) {
+                document.getElementById('positiveList').innerHTML = '';
+                document.getElementById('negativeList').innerHTML = '';
+            }
+            lastQuery = query;
+            
+            const feedback = collectFeedback();
+            const topK = parseInt(document.getElementById('topKInput').value) || 5;
+            
+            showLoading(true);
+            clearResults();
+            
+            try {
+                const response = await fetch(`${API_URL}/search`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query,
+                        positive: feedback.positive,
+                        negative: feedback.negative,
+                        alpha: feedback.alpha,
+                        beta: feedback.beta,
+                        top_k: topK
+                    })
+                });
+                
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error);
+                
+                displayFeedback(data.feedback);
+                displayActiveFeedback(data.feedback);
+                displaySimpleResults(data.results);
+                
+            } catch (e) {
+                showError(e.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        async function progressiveSearch() {
+            const query = document.getElementById('queryInput').value.trim();
+            if (!query) return showError('Please enter a query');
+            
+            const isNewQuery = query !== lastQuery;
+            if (isNewQuery) {
+                document.getElementById('positiveList').innerHTML = '';
+                document.getElementById('negativeList').innerHTML = '';
+            }
+            lastQuery = query;
+            
+            const feedback = collectFeedback();
+            const topK = parseInt(document.getElementById('topKInput').value) || 5;
+            
+            showLoading(true);
+            clearResults();
+            
+            try {
+                const response = await fetch(`${API_URL}/search/progressive`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        query,
+                        positive: feedback.positive,
+                        negative: feedback.negative,
+                        alpha: feedback.alpha,
+                        beta: feedback.beta,
+                        top_k: topK
+                    })
+                });
+                
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error);
+                
+                displayFeedback(data.feedback);
+                displayActiveFeedback(data.feedback);
+                displayProgressiveResults(data.stages);
+                
+            } catch (e) {
+                showError(e.message);
+            } finally {
+                showLoading(false);
+            }
+        }
+        
+        function displaySimpleResults(results) {
+            const container = document.getElementById('simpleResultsGrid');
+            container.innerHTML = '';
+            
+            results.forEach((result, idx) => {
+                container.appendChild(createImageCard(result, idx + 1));
+            });
+            
+            document.getElementById('simpleResults').style.display = 'block';
+        }
+        
+        function displayProgressiveResults(stages) {
+            const container = document.getElementById('stagesContainer');
+            container.innerHTML = '';
+            
+            const stageOrder = ['baseline', 'llm_feedback', 'subspace', 'energy', 'weighted'];
+            const stageClasses = {
+                'baseline': 'baseline',
+                'llm_feedback': 'llm',
+                'subspace': 'subspace',
+                'energy': 'energy',
+                'weighted': 'weighted'
+            };
+            
+            stageOrder.forEach(stageKey => {
+                const stage = stages[stageKey];
+                if (!stage) return;
+                
+                const row = document.createElement('div');
+                row.className = 'stage-row';
+                
+                // Stage label
+                const label = document.createElement('div');
+                label.className = `stage-label ${stageClasses[stageKey]}`;
+                label.innerHTML = `
+                    <h4>${stage.name}</h4>
+                    <p>${stage.description}</p>
+                    <div class="stats">
+                        <div class="avg-sim">Avg: ${(stage.avg_similarity * 100).toFixed(1)}%</div>
+                        ${stage.new_count !== undefined ? `<div class="new-count">★ ${stage.new_count} new</div>` : ''}
+                    </div>
+                `;
+                row.appendChild(label);
+                
+                // Images
+                const imagesDiv = document.createElement('div');
+                imagesDiv.className = 'stage-images';
+                
+                stage.results.forEach((result, idx) => {
+                    imagesDiv.appendChild(createImageCard(result, idx + 1));
+                });
+                
+                row.appendChild(imagesDiv);
+                container.appendChild(row);
+            });
+            
+            document.getElementById('progressiveResults').style.display = 'block';
+        }
+        
+        function createImageCard(result, rank) {
+            const card = document.createElement('div');
+            card.className = 'image-card' + (result.is_new ? ' new-image' : '');
+            
+            const imgSrc = `${API_URL}/images/${encodeURIComponent(result.image_name)}`;
+            const placeholder = `data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='140'><rect fill='%23ddd' width='160' height='140'/><text x='50%25' y='50%25' text-anchor='middle' dy='.3em' fill='%23999'>Not Found</text></svg>`;
+            
+            card.innerHTML = `
+                <img src="${imgSrc}" onerror="this.src='${placeholder}'" alt="${result.image_name}">
+                <div class="info">
+                    <span class="rank">#${rank}</span>
+                    <span class="sim">${(result.similarity * 100).toFixed(1)}%</span>
+                    ${result.is_new ? '<span class="new-badge">NEW</span>' : ''}
+                </div>
+            `;
+            
+            return card;
+        }
+        
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+            document.getElementById('error').style.display = 'none';
+        }
+        
+        function showError(message) {
+            document.getElementById('error').textContent = `Error: ${message}`;
+            document.getElementById('error').style.display = 'block';
+            document.getElementById('loading').style.display = 'none';
+        }
+        
+        // Enter key to search
+        document.getElementById('queryInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') progressiveSearch();
+        });
+        
+        // Load datasets on page load
+        loadDatasets();
+    </script>
+</body>
+</html>
