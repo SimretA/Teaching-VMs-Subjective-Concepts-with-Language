@@ -1,0 +1,7 @@
+dataset,query,type,strength,divergence
+flickr8k,a person riding a bicycle,objective,5,0.9473684210526316
+flickr8k,a dog playing in the park,objective,5,0.5714285714285714
+celeba,wearing glasses,objective,5,0.6666666666666667
+celeba,a person smiling,objective,5,0.6666666666666667
+stanford_dogs,a golden retriever,objective,5,0.6666666666666667
+stanford_dogs,a dog on a beach,objective,5,0.8235294117647058

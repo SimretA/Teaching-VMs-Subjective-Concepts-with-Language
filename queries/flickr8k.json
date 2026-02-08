@@ -1,0 +1,14 @@
+{
+    "dataset": "flickr8k",
+    "objective": [
+        "a person riding a bicycle",
+        "a dog playing in the park"
+    ],
+    "subjective": [
+        "an exciting action scene",
+        "a joyful moment",
+        "a kid having fun",
+        "a peaceful scene",
+        "a photo with motion blur"
+    ]
+}

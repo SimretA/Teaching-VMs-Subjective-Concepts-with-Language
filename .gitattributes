@@ -1,2 +1,4 @@
 step-01*.ipynb filter=lfs diff=lfs merge=lfs -text
 *.ipynb filter=lfs diff=lfs merge=lfs -text
+sae_experiments/**/*.npz filter=lfs diff=lfs merge=lfs -text
+sae_experiments/**/*.pt filter=lfs diff=lfs merge=lfs -text

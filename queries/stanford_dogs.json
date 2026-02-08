@@ -1,0 +1,14 @@
+{
+    "dataset": "stanford_dogs",
+    "objective": [
+        "a golden retriever",
+        "a dog on a beach"
+    ],
+    "subjective": [
+        "a friendly-looking dog",
+        "an aggressive-looking dog",
+        "a dog looking guilty",
+        "a nervous-looking dog",
+        "a hyperactive dog"
+    ]
+}

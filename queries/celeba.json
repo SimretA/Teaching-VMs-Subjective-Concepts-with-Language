@@ -1,0 +1,15 @@
+{
+    "dataset": "celeba",
+    "objective": [
+        "wearing glasses",
+        "a person smiling"
+    ],
+    "subjective": [
+        "a person looking guilty",
+        "a person looking happy",
+        "a person looking sad",
+        "a person looking suspicious",
+        "a person looking tired",
+        "a person looking confident"
+    ]
+}

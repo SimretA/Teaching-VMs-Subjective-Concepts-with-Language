@@ -1,0 +1,200 @@
+{
+    "flickr8k": {
+        "an exciting action scene": {
+            "profile_A": {
+                "name": "speed_and_motion",
+                "amplify": ["speed", "motion", "running", "jumping", "splash"],
+                "suppress": ["still", "calm", "sitting"]
+            },
+            "profile_B": {
+                "name": "danger_and_intensity",
+                "amplify": ["danger", "extreme", "fire", "crash", "intense"],
+                "suppress": ["safe", "gentle", "quiet"]
+            }
+        },
+        "a joyful moment": {
+            "profile_A": {
+                "name": "group_laughter",
+                "amplify": ["laughing", "group", "friends", "celebration", "party"],
+                "suppress": ["alone", "solitary"]
+            },
+            "profile_B": {
+                "name": "quiet_contentment",
+                "amplify": ["smile", "calm", "peaceful", "warm", "embrace"],
+                "suppress": ["loud", "crowd"]
+            }
+        },
+        "a kid having fun": {
+            "profile_A": {
+                "name": "active_play",
+                "amplify": ["playing", "running", "jumping", "splash", "playground"],
+                "suppress": ["sitting", "still", "quiet"]
+            },
+            "profile_B": {
+                "name": "creative_play",
+                "amplify": ["drawing", "toys", "imagination", "colors", "craft"],
+                "suppress": ["sports", "running"]
+            }
+        },
+        "a peaceful scene": {
+            "profile_A": {
+                "name": "nature_serenity",
+                "amplify": ["lake", "mountain", "forest", "sunset", "nature"],
+                "suppress": ["city", "crowd", "noise"]
+            },
+            "profile_B": {
+                "name": "urban_quiet",
+                "amplify": ["empty", "morning", "fog", "bench", "solitude"],
+                "suppress": ["busy", "crowd", "traffic"]
+            }
+        },
+        "a photo with motion blur": {
+            "profile_A": {
+                "name": "fast_subject",
+                "amplify": ["speed", "racing", "running", "bicycle", "car"],
+                "suppress": ["still", "static"]
+            },
+            "profile_B": {
+                "name": "artistic_blur",
+                "amplify": ["abstract", "artistic", "dreamy", "lights", "night"],
+                "suppress": ["sharp", "clear", "focused"]
+            }
+        }
+    },
+    "celeba": {
+        "a person looking guilty": {
+            "profile_A": {
+                "name": "avoidance",
+                "amplify": ["looking away", "downcast", "avoiding", "shy", "hiding"],
+                "suppress": ["confident", "staring", "bold"]
+            },
+            "profile_B": {
+                "name": "remorse",
+                "amplify": ["sad", "frown", "shame", "regret", "sorry"],
+                "suppress": ["angry", "defiant", "proud"]
+            }
+        },
+        "a person looking happy": {
+            "profile_A": {
+                "name": "big_smile",
+                "amplify": ["grinning", "teeth", "laughing", "excited", "joy"],
+                "suppress": ["neutral", "serious"]
+            },
+            "profile_B": {
+                "name": "soft_contentment",
+                "amplify": ["gentle", "serene", "peaceful", "warm", "content"],
+                "suppress": ["loud", "intense"]
+            }
+        },
+        "a person looking sad": {
+            "profile_A": {
+                "name": "tearful",
+                "amplify": ["crying", "tears", "sobbing", "distressed", "pain"],
+                "suppress": ["smiling", "happy"]
+            },
+            "profile_B": {
+                "name": "melancholy",
+                "amplify": ["pensive", "lonely", "thoughtful", "wistful", "somber"],
+                "suppress": ["cheerful", "energetic"]
+            }
+        },
+        "a person looking suspicious": {
+            "profile_A": {
+                "name": "sidelong_glance",
+                "amplify": ["squinting", "sideways", "glance", "skeptical", "wary"],
+                "suppress": ["open", "trusting", "friendly"]
+            },
+            "profile_B": {
+                "name": "tense_alert",
+                "amplify": ["intense", "staring", "focused", "tense", "alert"],
+                "suppress": ["relaxed", "calm"]
+            }
+        },
+        "a person looking tired": {
+            "profile_A": {
+                "name": "sleepy",
+                "amplify": ["yawning", "sleepy", "drowsy", "closed eyes", "resting"],
+                "suppress": ["alert", "awake", "energetic"]
+            },
+            "profile_B": {
+                "name": "exhausted",
+                "amplify": ["weary", "worn", "haggard", "pale", "stressed"],
+                "suppress": ["fresh", "vibrant", "healthy"]
+            }
+        },
+        "a person looking confident": {
+            "profile_A": {
+                "name": "power_pose",
+                "amplify": ["strong", "powerful", "bold", "standing", "tall"],
+                "suppress": ["shy", "timid", "small"]
+            },
+            "profile_B": {
+                "name": "quiet_assurance",
+                "amplify": ["calm", "composed", "elegant", "poised", "steady"],
+                "suppress": ["nervous", "anxious", "fidgeting"]
+            }
+        }
+    },
+    "stanford_dogs": {
+        "a friendly-looking dog": {
+            "profile_A": {
+                "name": "playful_energy",
+                "amplify": ["tongue", "wagging", "playing", "jumping", "excited"],
+                "suppress": ["growling", "tense", "aggressive"]
+            },
+            "profile_B": {
+                "name": "gentle_calm",
+                "amplify": ["soft", "gentle", "calm", "relaxed", "cuddling"],
+                "suppress": ["barking", "hyperactive", "jumping"]
+            }
+        },
+        "an aggressive-looking dog": {
+            "profile_A": {
+                "name": "baring_teeth",
+                "amplify": ["teeth", "growling", "snarling", "biting", "fierce"],
+                "suppress": ["friendly", "gentle", "calm"]
+            },
+            "profile_B": {
+                "name": "tense_stance",
+                "amplify": ["staring", "tense", "muscular", "alert", "guarding"],
+                "suppress": ["relaxed", "playful", "wagging"]
+            }
+        },
+        "a dog looking guilty": {
+            "profile_A": {
+                "name": "submissive_posture",
+                "amplify": ["cowering", "low", "submissive", "hiding", "tucked"],
+                "suppress": ["proud", "standing", "alert"]
+            },
+            "profile_B": {
+                "name": "puppy_eyes",
+                "amplify": ["sad", "puppy", "eyes", "looking up", "sorry"],
+                "suppress": ["happy", "excited", "barking"]
+            }
+        },
+        "a nervous-looking dog": {
+            "profile_A": {
+                "name": "flight_response",
+                "amplify": ["shaking", "trembling", "cowering", "hiding", "scared"],
+                "suppress": ["confident", "bold", "standing"]
+            },
+            "profile_B": {
+                "name": "wide_eyed_alert",
+                "amplify": ["wide eyes", "alert", "ears", "watching", "frozen"],
+                "suppress": ["relaxed", "sleeping", "calm"]
+            }
+        },
+        "a hyperactive dog": {
+            "profile_A": {
+                "name": "running_wild",
+                "amplify": ["running", "jumping", "chasing", "fast", "sprint"],
+                "suppress": ["sleeping", "resting", "lying"]
+            },
+            "profile_B": {
+                "name": "playful_chaos",
+                "amplify": ["playing", "toys", "biting", "rolling", "wrestling"],
+                "suppress": ["calm", "obedient", "sitting"]
+            }
+        }
+    }
+}
